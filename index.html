@@ -219,7 +219,77 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:cen
 ::-webkit-scrollbar-track{background:transparent;}
 ::-webkit-scrollbar-thumb{background:var(--dim);border-radius:2px;}
 
-@media(max-width:900px){.cards-grid,.sched-layout{grid-template-columns:1fr;}.sched-col:first-child{border-right:none;border-bottom:1px solid var(--border);}}
+/* ===== RESPONSIVE ===== */
+
+/* tablet landscape → 1024px */
+@media(max-width:1024px){
+  .net-wrap{height:min(400px,46vh);}
+  .cards-header{padding:2rem 2rem 1.2rem;}
+  .evo-section{padding:2rem;}
+  .sched-col{padding:2rem 1.5rem;}
+  .a-desc{display:none;}
+}
+
+/* tablet portrait → 900px */
+@media(max-width:900px){
+  .cards-grid{grid-template-columns:1fr;}
+  .sched-layout{grid-template-columns:1fr;}
+  .sched-col:first-child{border-right:none;border-bottom:1px solid var(--border);}
+  .strip{gap:1.2rem;padding:14px 1rem;}
+  .strip-div{height:24px;}
+  .strip-val{font-size:15px;}
+}
+
+/* mobile → 600px */
+@media(max-width:600px){
+  nav{padding:0 1rem;height:52px;}
+  .nav-logo span{display:none;}
+  .nav-tab{padding:5px 10px;font-size:12px;letter-spacing:0;}
+  .nav-status{display:none;}
+  .btn-admin{padding:4px 10px;font-size:10px;}
+
+  .screen{padding-top:52px;}
+  .network-ui{justify-content:flex-start;padding-top:1.2rem;height:calc(100vh - 52px);}
+  .prog-badge{font-size:9px;padding:4px 10px;letter-spacing:.08em;}
+  .net-title{font-size:clamp(2.8rem,14vw,4.5rem);letter-spacing:.18em;}
+  .net-sub{font-size:11px;padding:0 1rem;line-height:1.5;}
+  .net-wrap{height:min(320px,42vh);margin-top:4px;}
+  .net-hint{font-size:10px;margin-top:8px;}
+
+  .strip{gap:.6rem;padding:10px .8rem;flex-wrap:wrap;}
+  .strip-div{display:none;}
+  .strip-item{min-width:60px;}
+  .strip-label{font-size:8px;}
+  .strip-val{font-size:13px;}
+
+  .cards-header{padding:1.5rem 1rem 1rem;}
+  .sec-title{font-size:1.3rem;}
+  .intern-card{padding:1.4rem 1rem;}
+  .card-name{font-size:1.05rem;}
+  .m-val{font-size:1.2rem;}
+  .metrics-row{gap:8px;}
+  .evo-section{padding:1.5rem 1rem;}
+  .evo-wrap{height:180px;}
+
+  .sched-col{padding:1.5rem 1rem;}
+  .col-title{font-size:1rem;}
+  .auto-item{flex-wrap:wrap;gap:6px;}
+  .a-name{font-size:10px;}
+  .a-client{display:none;}
+
+  .modal{padding:1.2rem;}
+  .form-grid{grid-template-columns:1fr 1fr;}
+  .login-box{width:90vw;padding:1.4rem;}
+}
+
+/* mobile small → 400px */
+@media(max-width:400px){
+  .nav-tabs{gap:2px;}
+  .nav-tab{padding:4px 8px;font-size:11px;}
+  .net-title{font-size:clamp(2.4rem,12vw,3.5rem);}
+  .del-chip .dn{font-size:1rem;}
+  .form-grid{grid-template-columns:1fr;}
+}
 </style>
 </head>
 <body>
@@ -259,8 +329,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:cen
         <rect x="27" y="19" width="7" height="8" rx="2" fill="#1e2a38" stroke="#2d3a4a" stroke-width="0.5"/>
       </svg>
     </div>
-    Squad Atom
-  </div>
+    <span>Squad Atom</span>
   <div class="nav-tabs">
     <button class="nav-tab active" onclick="goTo('network')">Rede Neural</button>
     <button class="nav-tab" onclick="goTo('cards')">Estagiários</button>
@@ -291,7 +360,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:cen
       </div>
     </div>
 
-    <div class="net-sub" style="margin-top:10px">4 estagiários · 16 automações · 12 semanas · mentor: Rodrigo</div>
+    <div class="net-sub" style="margin-top:10px">4 estagiários · 16 automações · 12 semanas · Mentores: João Feltrin / Rodrigo Schaidt</div>
     <div class="net-wrap">
       <canvas id="net-canvas" width="960" height="460"></canvas>
     </div>
@@ -677,23 +746,39 @@ function initNet() {
   const canvas=document.getElementById('net-canvas');
   if(!canvas)return;
   const ctx=canvas.getContext('2d');
-  const W=canvas.width, H=canvas.height, cx=W/2, cy=H/2;
 
-  // posições dos estagiários
-  const ePos=[{x:cx-310,y:cy-90},{x:cx-310,y:cy+90},{x:cx+310,y:cy-90},{x:cx+310,y:cy+90}];
+  function getSize(){
+    const wrap=canvas.parentElement;
+    return {W:wrap.clientWidth||960, H:wrap.clientHeight||460};
+  }
 
-  // posições das automações em elipse
-  const n=DATA.automacoes.length;
-  const aPos=DATA.automacoes.map((_,i)=>{
-    const ang=(i/n)*Math.PI*2-Math.PI/2;
-    return {x:cx+Math.cos(ang)*168, y:cy+Math.sin(ang)*128};
-  });
+  function resizeCanvas(){
+    const {W,H}=getSize();
+    canvas.width=W; canvas.height=H;
+  }
+  resizeCanvas();
+
+  function computePositions(){
+    const W=canvas.width, H=canvas.height, cx=W/2, cy=H/2;
+    const spread=Math.min(W*0.32, 310);
+    const vy=Math.min(H*0.2, 90);
+    const ePos=[{x:cx-spread,y:cy-vy},{x:cx-spread,y:cy+vy},{x:cx+spread,y:cy-vy},{x:cx+spread,y:cy+vy}];
+    const rx=Math.min(W*0.175,168), ry=Math.min(H*0.28,128);
+    const n=DATA.automacoes.length;
+    const aPos=DATA.automacoes.map((_,i)=>{
+      const ang=(i/n)*Math.PI*2-Math.PI/2;
+      return {x:cx+Math.cos(ang)*rx, y:cy+Math.sin(ang)*ry};
+    });
+    return {W,H,cx,cy,ePos,aPos};
+  }
 
   const ePulse=DATA.estagiarios.map(()=>Math.random()*Math.PI*2);
   const aPulse=DATA.automacoes.map(()=>Math.random()*Math.PI*2);
   let frame=0;
 
   function draw(){
+    const {W,H,cx,cy,ePos,aPos}=computePositions();
+    const nodeR=Math.max(20, Math.min(30, W*0.031)); // escala com a tela
     ctx.clearRect(0,0,W,H);
     frame++;
 
@@ -746,7 +831,8 @@ function initNet() {
     // nós estagiários
     DATA.estagiarios.forEach((e,i)=>{
       ePulse[i]+=.018;
-      const p=ePos[i], pulse=Math.sin(ePulse[i]), r=30+pulse*2.5;
+      const p=ePos[i], pulse=Math.sin(ePulse[i]), r=nodeR+pulse*2.5;
+      const fScale=nodeR/30;
 
       // halo externo difuso
       ctx.beginPath(); ctx.arc(p.x,p.y,r+26,0,Math.PI*2);
@@ -773,26 +859,26 @@ function initNet() {
       ctx.strokeStyle=e.cor; ctx.lineWidth=2; ctx.stroke();
 
       // iniciais
-      ctx.font='bold 15px Space Grotesk,sans-serif';
+      ctx.font=`bold ${Math.round(15*fScale)}px Space Grotesk,sans-serif`;
       ctx.fillStyle=e.cor; ctx.textAlign='center';
-      ctx.fillText(e.iniciais,p.x,p.y+6);
+      ctx.fillText(e.iniciais,p.x,p.y+6*fScale);
 
-      // nome
-      ctx.font='600 13px Space Grotesk,sans-serif';
+      // nome — sempre abaixo
+      ctx.font=`600 ${Math.round(13*fScale)}px Space Grotesk,sans-serif`;
       ctx.fillStyle='rgba(232,237,245,.9)';
-      const ly=i<2?p.y-r-28:p.y+r+22;
+      const ly=p.y+r+22*fScale;
       ctx.fillText(e.nome,p.x,ly);
 
       // cobertura %
-      ctx.font='11px JetBrains Mono,monospace';
+      ctx.font=`${Math.round(11*fScale)}px JetBrains Mono,monospace`;
       ctx.fillStyle=hexA(e.cor,.9);
-      ctx.fillText(e.cobertura+'%',p.x,ly+(i<2?-14:14));
+      ctx.fillText(e.cobertura+'%',p.x,ly+14*fScale);
 
       // badge em cliente
       if(e.emCliente){
-        ctx.font='10px JetBrains Mono,monospace';
+        ctx.font=`${Math.round(10*fScale)}px JetBrains Mono,monospace`;
         ctx.fillStyle='rgba(0,200,255,.75)';
-        ctx.fillText('EM CLIENTE',p.x,ly+(i<2?-28:28));
+        ctx.fillText('EM CLIENTE',p.x,ly+28*fScale);
       }
     });
 
@@ -803,6 +889,7 @@ function initNet() {
     const r=canvas.getBoundingClientRect();
     const sx=canvas.width/r.width, sy=canvas.height/r.height;
     const mx=(ev.clientX-r.left)*sx, my=(ev.clientY-r.top)*sy;
+    const {ePos}=computePositions();
     ePos.forEach((p,i)=>{
       const d=Math.hypot(mx-p.x,my-p.y);
       if(d<48){goTo('cards');setTimeout(()=>{const c=document.querySelector(`[data-id="${DATA.estagiarios[i].id}"]`);if(c)c.scrollIntoView({behavior:'smooth',block:'center'});},120);}
@@ -812,8 +899,10 @@ function initNet() {
     const r=canvas.getBoundingClientRect();
     const sx=canvas.width/r.width, sy=canvas.height/r.height;
     const mx=(ev.clientX-r.left)*sx, my=(ev.clientY-r.top)*sy;
+    const {ePos}=computePositions();
     canvas.style.cursor=ePos.some(p=>Math.hypot(mx-p.x,my-p.y)<48)?'pointer':'default';
   });
+  window.addEventListener('resize',()=>{ resizeCanvas(); });
 
   draw();
 }
