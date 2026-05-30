@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Squad Atom — Hub de Automação e Processos</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg: #070b12;
+  --surface: #0d1420;
+  --surface2: #111827;
+  --border: rgba(255,255,255,0.07);
+  --border-hi: rgba(255,255,255,0.14);
+  --text: #e8edf5;
+  --muted: #5a6a80;
+  --dim: #1e2d40;
+  --accent: #00c8ff;
+  --accent2: #7b5ea7;
+  --accent3: #00e5a0;
+  --warn: #ff9a3c;
+  --danger: #ff4d6d;
+  --font: 'Space Grotesk', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden;}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:56px;background:rgba(7,11,18,0.9);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);}
+.nav-logo{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;}
+.atom-icon{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:15px;}
+.nav-tabs{display:flex;gap:4px;}
+.nav-tab{padding:6px 16px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--muted);font-family:var(--font);transition:all .2s;letter-spacing:.02em;}
+.nav-tab:hover{color:var(--text);background:var(--surface2);}
+.nav-tab.active{color:var(--accent);background:rgba(0,200,255,0.08);}
+.nav-right{display:flex;align-items:center;gap:12px;}
+.nav-status{font-size:11px;font-family:var(--mono);color:var(--muted);}
+.dot-live{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent3);margin-right:5px;animation:pdot 2s ease-in-out infinite;}
+@keyframes pdot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.7)}}
+.btn-admin{padding:5px 13px;border-radius:6px;font-size:11px;font-family:var(--mono);cursor:pointer;border:1px solid var(--border-hi);background:transparent;color:var(--muted);transition:all .2s;}
+.btn-admin:hover{color:var(--warn);border-color:var(--warn);}
+
+/* SCREENS */
+.screen{display:none;min-height:100vh;padding-top:56px;}
+.screen.active{display:block;}
+
+/* ===== SCREEN 1 — NETWORK ===== */
+#screen-network{position:relative;overflow:hidden;}
+#bg-canvas{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;}
+.network-ui{position:relative;z-index:1;height:calc(100vh - 56px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;}
+.prog-badge{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border:1px solid rgba(0,200,255,.25);border-radius:20px;font-size:11px;font-family:var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:.12em;background:rgba(0,200,255,.04);margin-bottom:14px;}
+.net-title{font-size:clamp(2.2rem,4vw,3.4rem);font-weight:700;letter-spacing:-.03em;text-align:center;}
+.net-title span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.net-sub{font-size:13px;color:var(--muted);margin-top:6px;text-align:center;}
+.net-wrap{width:min(960px,95vw);height:min(460px,52vh);position:relative;margin-top:8px;}
+#net-canvas{width:100%;height:100%;}
+.net-hint{margin-top:16px;font-size:11px;color:var(--muted);font-family:var(--mono);display:flex;align-items:center;gap:8px;}
+.net-hint::before,.net-hint::after{content:'';display:block;height:1px;width:40px;background:var(--dim);}
+
+.strip{position:absolute;bottom:0;left:0;right:0;padding:18px 2rem;background:linear-gradient(to top,rgba(7,11,18,.98),transparent);display:flex;align-items:center;gap:2rem;justify-content:center;flex-wrap:wrap;}
+.strip-item{display:flex;flex-direction:column;align-items:center;gap:3px;}
+.strip-label{font-size:9px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.1em;}
+.strip-val{font-size:18px;font-weight:700;}
+.strip-div{width:1px;height:36px;background:var(--border);}
+
+/* ===== SCREEN 2 — CARDS ===== */
+#screen-cards{padding-top:56px;}
+.cards-header{padding:2.5rem 3rem 1.5rem;border-bottom:1px solid var(--border);}
+.sec-tag{font-size:10px;font-family:var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px;}
+.sec-title{font-size:1.7rem;font-weight:700;letter-spacing:-.02em;}
+.mentor-pill{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 12px;border-radius:20px;background:rgba(123,94,167,.1);border:1px solid rgba(123,94,167,.25);font-size:11px;color:var(--accent2);}
+.cards-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.5px;background:var(--border);border-top:1.5px solid var(--border);}
+.intern-card{background:var(--surface);padding:2rem;position:relative;overflow:hidden;transition:background .2s;}
+.intern-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--card-color,var(--accent));transform:scaleX(0);transform-origin:left;transition:transform .35s;}
+.intern-card:hover{background:var(--surface2);}
+.intern-card:hover::before{transform:scaleX(1);}
+
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.4rem;}
+.avatar-wrap{position:relative;width:46px;height:46px;flex-shrink:0;}
+.avatar-bg{position:absolute;inset:0;border-radius:50%;opacity:.15;}
+.avatar-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--card-color,var(--accent));opacity:.4;}
+.avatar-initials{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--card-color,var(--accent));}
+.card-info{flex:1;margin-left:14px;}
+.card-name{font-size:1.25rem;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.card-tenure{font-size:11px;font-family:var(--mono);color:var(--muted);margin-top:3px;}
+.card-tenure.v{color:var(--accent3);}
+.badge-sm{font-size:9px;font-family:var(--mono);padding:2px 8px;border-radius:10px;font-weight:500;letter-spacing:.04em;white-space:nowrap;}
+.b-vet{background:rgba(0,229,160,.1);color:var(--accent3);border:1px solid rgba(0,229,160,.2);}
+.b-new{background:rgba(255,154,60,.1);color:var(--warn);border:1px solid rgba(255,154,60,.2);}
+.b-client{background:rgba(0,200,255,.1);color:var(--accent);border:1px solid rgba(0,200,255,.25);}
+
+.cov-wrap{margin-bottom:14px;}
+.cov-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;font-size:10px;}
+.cov-head span:first-child{font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+.cov-pct{font-family:var(--mono);font-size:13px;font-weight:600;}
+.cov-bar{height:4px;background:var(--dim);border-radius:2px;overflow:hidden;}
+.cov-fill{height:100%;border-radius:2px;transition:width 1.2s cubic-bezier(.16,1,.3,1);}
+
+.metrics-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.metric-cell{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:8px;padding:11px 13px;}
+.m-label{font-size:9px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;}
+.m-val{font-size:1.4rem;font-weight:700;line-height:1;}
+.m-sub{font-size:10px;color:var(--muted);margin-top:3px;}
+
+.del-row{display:flex;gap:8px;}
+.del-chip{flex:1;text-align:center;padding:8px 4px;border-radius:7px;font-size:10px;font-family:var(--mono);}
+.del-chip .dn{display:block;font-size:1.15rem;font-weight:700;line-height:1.3;}
+.dc-done{background:rgba(0,229,160,.06);color:var(--accent3);border:1px solid rgba(0,229,160,.15);}
+.dc-prog{background:rgba(0,200,255,.06);color:var(--accent);border:1px solid rgba(0,200,255,.15);}
+.dc-hold{background:rgba(255,154,60,.06);color:var(--warn);border:1px solid rgba(255,154,60,.15);}
+
+.evo-section{padding:2.5rem 3rem;border-top:1px solid var(--border);}
+.evo-wrap{position:relative;height:210px;margin-top:1rem;}
+
+/* ===== SCREEN 3 — SCHEDULE ===== */
+#screen-schedule{padding-top:56px;}
+.sched-layout{display:grid;grid-template-columns:1fr 1fr;min-height:calc(100vh - 56px);}
+.sched-col{padding:2.5rem 2.2rem;}
+.sched-col:first-child{border-right:1px solid var(--border);}
+.col-title{font-size:1.15rem;font-weight:700;margin-bottom:1.5rem;letter-spacing:-.01em;}
+
+.timeline{position:relative;padding-left:26px;}
+.timeline::before{content:'';position:absolute;left:6px;top:8px;bottom:0;width:1px;background:var(--dim);}
+.phase-item{position:relative;margin-bottom:26px;}
+.phase-dot{position:absolute;left:-26px;top:5px;width:13px;height:13px;border-radius:50%;border:2px solid var(--border-hi);background:var(--bg);}
+.phase-dot.done{background:var(--accent3);border-color:var(--accent3);}
+.phase-dot.active{border-color:var(--phase-c,var(--accent));box-shadow:0 0 0 4px rgba(0,200,255,.15);}
+.phase-dot.active::after{content:'';position:absolute;inset:2px;border-radius:50%;background:var(--phase-c,var(--accent));}
+.phase-range{font-size:9px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px;}
+.phase-name{font-size:13px;font-weight:600;margin-bottom:4px;}
+.phase-desc{font-size:12px;color:var(--muted);line-height:1.55;}
+.phase-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}
+.ptag{font-size:9px;font-family:var(--mono);padding:2px 7px;border-radius:4px;background:rgba(255,255,255,.04);color:var(--muted);border:1px solid var(--border);}
+.marco{margin-top:28px;padding:14px 16px;border-radius:10px;background:rgba(123,94,167,.06);border:1px solid rgba(123,94,167,.2);}
+.marco-lbl{font-size:9px;font-family:var(--mono);color:var(--accent2);text-transform:uppercase;letter-spacing:.12em;margin-bottom:5px;}
+.marco-txt{font-size:13px;line-height:1.5;}
+.marco-sub{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.4;}
+
+/* backlog */
+.bl-filter{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.fbtn{padding:4px 11px;border-radius:14px;font-size:11px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:var(--font);transition:all .15s;}
+.fbtn:hover,.fbtn.on{border-color:var(--accent);color:var(--accent);background:rgba(0,200,255,.06);}
+.auto-list{display:flex;flex-direction:column;gap:5px;}
+.auto-item{display:flex;align-items:center;gap:10px;padding:9px 13px;border-radius:8px;background:var(--surface);border:1px solid var(--border);transition:border-color .15s;}
+.auto-item:hover{border-color:var(--border-hi);}
+.a-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.a-name{font-size:11px;font-family:var(--mono);flex:1;color:var(--text);}
+.a-desc{font-size:10px;color:var(--muted);flex:2;}
+.a-client{font-size:9px;color:var(--muted);font-family:var(--mono);}
+.a-badge{font-size:9px;font-family:var(--mono);padding:2px 7px;border-radius:10px;white-space:nowrap;}
+.s-done{background:rgba(0,229,160,.1);color:var(--accent3);}
+.s-prog{background:rgba(0,200,255,.08);color:var(--accent);}
+.s-hold{background:rgba(255,154,60,.08);color:var(--warn);}
+.s-pend{background:rgba(90,106,128,.12);color:var(--muted);}
+
+/* ===== ADMIN MODAL ===== */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);z-index:500;display:none;align-items:center;justify-content:center;padding:1rem;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border-hi);border-radius:14px;width:min(740px,98vw);max-height:90vh;overflow-y:auto;padding:2rem;}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;}
+.modal-title{font-size:1.1rem;font-weight:700;}
+.modal-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:4px 8px;line-height:1;}
+.modal-close:hover{color:var(--text);}
+.modal-section{margin-bottom:1.5rem;}
+.modal-section-title{font-size:10px;font-family:var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:.12em;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;}
+.form-field{display:flex;flex-direction:column;gap:4px;}
+.form-field label{font-size:10px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.07em;}
+.form-field input,.form-field select{background:var(--bg);border:1px solid var(--border-hi);border-radius:6px;padding:7px 10px;font-size:12px;font-family:var(--mono);color:var(--text);width:100%;transition:border-color .15s;}
+.form-field input:focus,.form-field select:focus{outline:none;border-color:var(--accent);}
+.form-field select option{background:var(--surface2);}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border);}
+.btn-save{padding:9px 24px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:var(--accent);color:#07111f;font-family:var(--font);transition:opacity .2s;}
+.btn-save:hover{opacity:.85;}
+.btn-cancel{padding:9px 20px;border-radius:8px;font-size:13px;cursor:pointer;border:1px solid var(--border-hi);background:transparent;color:var(--muted);font-family:var(--font);transition:all .2s;}
+.btn-cancel:hover{color:var(--text);}
+
+/* login */
+.login-box{background:var(--surface);border:1px solid var(--border-hi);border-radius:14px;padding:2rem;width:320px;text-align:center;}
+.login-title{font-size:1rem;font-weight:700;margin-bottom:1.2rem;}
+.login-field{display:flex;flex-direction:column;gap:6px;margin-bottom:1rem;text-align:left;}
+.login-field label{font-size:10px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+.login-field input{background:var(--bg);border:1px solid var(--border-hi);border-radius:6px;padding:8px 12px;font-size:13px;color:var(--text);font-family:var(--mono);width:100%;}
+.login-field input:focus{outline:none;border-color:var(--accent);}
+.btn-login{width:100%;padding:9px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:var(--accent);color:#07111f;font-family:var(--font);}
+.login-err{font-size:11px;color:var(--danger);margin-top:8px;display:none;}
+
+/* auto-status chips in admin */
+.auto-edit-item{display:flex;align-items:center;gap:10px;padding:7px 10px;background:var(--bg);border:1px solid var(--border);border-radius:7px;margin-bottom:5px;}
+.auto-edit-name{font-size:11px;font-family:var(--mono);flex:1;color:var(--text);}
+.auto-edit-sel{background:var(--surface);border:1px solid var(--border-hi);border-radius:5px;padding:4px 8px;font-size:10px;font-family:var(--mono);color:var(--text);cursor:pointer;}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--dim);border-radius:2px;}
+
+@media(max-width:900px){.cards-grid,.sched-layout{grid-template-columns:1fr;}.sched-col:first-child{border-right:none;border-bottom:1px solid var(--border);}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">
+    <div class="atom-icon">⚛</div>
+    Squad Atom
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="goTo('network')">Rede Neural</button>
+    <button class="nav-tab" onclick="goTo('cards')">Estagiários</button>
+    <button class="nav-tab" onclick="goTo('schedule')">Cronograma</button>
+  </div>
+  <div class="nav-right">
+    <div class="nav-status"><span class="dot-live"></span><span id="ns-text">pré-programa · s0</span></div>
+    <button class="btn-admin" onclick="openAdmin()">⚙ Admin</button>
+  </div>
+</nav>
+
+<!-- SCREEN 1 -->
+<section id="screen-network" class="screen active">
+  <canvas id="bg-canvas"></canvas>
+  <div class="network-ui">
+    <div class="prog-badge">⚛ Hub de Automação e Processos · Reprocessamento</div>
+    <div class="net-title">Squad <span>Atom</span></div>
+    <div class="net-sub">4 estagiários · 16 automações · 12 semanas · mentor: Rodrigo</div>
+    <div class="net-wrap">
+      <canvas id="net-canvas" width="960" height="460"></canvas>
+    </div>
+    <div class="net-hint">clique nos nós para ver o card do estagiário</div>
+  </div>
+  <div class="strip">
+    <div class="strip-item"><span class="strip-label">Fase</span><span class="strip-val" style="color:var(--accent);font-size:14px;" id="s-fase">Pré-programa</span></div>
+    <div class="strip-div"></div>
+    <div class="strip-item"><span class="strip-label">Semana</span><span class="strip-val" id="s-sem">S0</span></div>
+    <div class="strip-div"></div>
+    <div class="strip-item"><span class="strip-label">Cobertura média</span><span class="strip-val" style="color:var(--warn)" id="s-cov">0%</span></div>
+    <div class="strip-div"></div>
+    <div class="strip-item"><span class="strip-label">Revisadas</span><span class="strip-val" id="s-rev">0 / 16</span></div>
+    <div class="strip-div"></div>
+    <div class="strip-item"><span class="strip-label">Conclusão geral</span><span class="strip-val" style="color:var(--accent3)" id="s-conc">0%</span></div>
+  </div>
+</section>
+
+<!-- SCREEN 2 -->
+<section id="screen-cards" class="screen">
+  <div class="cards-header">
+    <div class="sec-tag">// estagiários</div>
+    <div class="sec-title">Desenvolvimento Individual</div>
+    <div class="mentor-pill">⚡ Dev Sênior &amp; Mentor: <strong style="margin-left:4px">Rodrigo</strong></div>
+  </div>
+  <div class="cards-grid" id="cards-grid"></div>
+  <div class="evo-section">
+    <div class="sec-tag">// evolução temporal</div>
+    <div class="sec-title" style="font-size:1.15rem">Cobertura Técnica por Semana</div>
+    <div class="evo-wrap"><canvas id="evo-chart"></canvas></div>
+  </div>
+</section>
+
+<!-- SCREEN 3 -->
+<section id="screen-schedule" class="screen">
+  <div class="sched-layout">
+    <div class="sched-col">
+      <div class="sec-tag">// cronograma</div>
+      <div class="col-title">Fases do Programa · 12 Semanas</div>
+      <div class="timeline" id="timeline"></div>
+      <div class="marco">
+        <div class="marco-lbl">Marco Final · S12</div>
+        <div class="marco-txt">Cada estagiário apresenta 1 melhoria implementada por conta própria</div>
+        <div class="marco-sub">Avaliação Rodrigo + você · vira portfólio · evidência de evolução para o GO e GP</div>
+      </div>
+    </div>
+    <div class="sched-col">
+      <div class="sec-tag">// backlog de automações</div>
+      <div class="col-title">16 Automações</div>
+      <div class="bl-filter" id="bl-filter">
+        <button class="fbtn on" onclick="filterBl('all',this)">Todas</button>
+        <button class="fbtn" onclick="filterBl('concluida',this)">Revisadas</button>
+        <button class="fbtn" onclick="filterBl('melhoria',this)">Em melhoria</button>
+        <button class="fbtn" onclick="filterBl('pendente',this)">Não revisadas</button>
+      </div>
+      <div class="auto-list" id="auto-list"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ADMIN MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <!-- login view -->
+  <div class="login-box" id="login-box">
+    <div class="login-title">🔒 Acesso Admin</div>
+    <div class="login-field">
+      <label>Senha</label>
+      <input type="password" id="admin-pw" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkPw()">
+    </div>
+    <button class="btn-login" onclick="checkPw()">Entrar</button>
+    <div class="login-err" id="login-err">Senha incorreta</div>
+    <div style="margin-top:12px"><button class="btn-cancel" onclick="closeAdmin()">Cancelar</button></div>
+  </div>
+
+  <!-- editor view -->
+  <div class="modal" id="editor-box" style="display:none">
+    <div class="modal-head">
+      <div class="modal-title">⚙ Painel de Atualização — Squad Atom</div>
+      <button class="modal-close" onclick="closeAdmin()">✕</button>
+    </div>
+
+    <!-- programa -->
+    <div class="modal-section">
+      <div class="modal-section-title">Programa</div>
+      <div class="form-grid">
+        <div class="form-field"><label>Semana atual</label><input type="number" id="f-sem" min="0" max="12"></div>
+        <div class="form-field"><label>Fase atual</label><input type="text" id="f-fase"></div>
+        <div class="form-field"><label>Conclusão geral (%)</label><input type="number" id="f-conc" min="0" max="100"></div>
+      </div>
+    </div>
+
+    <!-- estagiários -->
+    <div class="modal-section" id="form-estagiarios"></div>
+
+    <!-- automações -->
+    <div class="modal-section">
+      <div class="modal-section-title">Status das Automações</div>
+      <div id="form-autos"></div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeAdmin()">Cancelar</button>
+      <button class="btn-save" onclick="saveAdmin()">💾 Salvar e Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+/* ================================================================
+   DADOS — atualizar via painel Admin ou editando aqui diretamente
+   ================================================================ */
+let DATA = {
+  semana: 0,
+  fase: "Pré-programa",
+  conclusao: 0,
+
+  estagiarios: [
+    {
+      id:"pecanha", nome:"Peçanha", cor:"#00c8ff", iniciais:"PE",
+      perfil:"veteran", tenure:"+ 1 ano de casa", emCliente: true,
+      cobertura: 0, acionamentos: 5, proatividade: 0,
+      entregas:{ concluidas:0, emProgresso:0, onHold:0 },
+      historico:[0,0,0,0,0,0,0,0,0,0,0,0]
+    },
+    {
+      id:"sara", nome:"Sara Beatriz", cor:"#7b5ea7", iniciais:"SB",
+      perfil:"veteran", tenure:"+ 1 ano de casa", emCliente: false,
+      cobertura: 0, acionamentos: 5, proatividade: 0,
+      entregas:{ concluidas:0, emProgresso:0, onHold:0 },
+      historico:[0,0,0,0,0,0,0,0,0,0,0,0]
+    },
+    {
+      id:"joao", nome:"João Prado", cor:"#00e5a0", iniciais:"JP",
+      perfil:"new", tenure:"Ingresso 2025", emCliente: false,
+      cobertura: 0, acionamentos: 5, proatividade: 0,
+      entregas:{ concluidas:0, emProgresso:0, onHold:0 },
+      historico:[0,0,0,0,0,0,0,0,0,0,0,0]
+    },
+    {
+      id:"vini", nome:"Vinícius Eduardo", cor:"#ff9a3c", iniciais:"VE",
+      perfil:"new", tenure:"Ingresso 2025", emCliente: false,
+      cobertura: 0, acionamentos: 5, proatividade: 0,
+      entregas:{ concluidas:0, emProgresso:0, onHold:0 },
+      historico:[0,0,0,0,0,0,0,0,0,0,0,0]
+    }
+  ],
+
+  automacoes: [
+    { id:1,  nome:"GERDAU_R01_CAP",                  cliente:"GERDAU", desc:"Volumetria diária RE-Framework",                    status:"pendente" },
+    { id:2,  nome:"GERDAU_R02_SA",                   cliente:"GERDAU", desc:"Atualização Serviços de Apoio",                     status:"pendente" },
+    { id:3,  nome:"GERDAU_R03_Fiscal",               cliente:"GERDAU", desc:"Quantificador planilhas fiscal",                   status:"pendente" },
+    { id:4,  nome:"GERDAU_R05_LogisticaFretes",      cliente:"GERDAU", desc:"Captura planilha Logística/Fretes",                status:"pendente" },
+    { id:5,  nome:"GERDAU_R08_CAP_Backlogs",         cliente:"GERDAU", desc:"Volume backlog caixa (Físico/Fiscal/Fretes)",      status:"pendente" },
+    { id:6,  nome:"GERDAU_R09_CAP_Indicadores",      cliente:"GERDAU", desc:"Recebe anexo via email → portal Meta",             status:"pendente" },
+    { id:7,  nome:"GERDAU_R10_CRE_ConsultaSerasa",   cliente:"GERDAU", desc:"Busca limites e extrai relatório Serasa",          status:"pendente" },
+    { id:8,  nome:"GERDAU_R11_CAR_EnvioBoletos",     cliente:"GERDAU", desc:"Captura emails e baixa boletos",                   status:"pendente" },
+    { id:9,  nome:"GERDAU_R12_CRE_AttPortalSerasa",  cliente:"GERDAU", desc:"SingleShot Template",                              status:"pendente" },
+    { id:10, nome:"GERDAU_R13_CAR",                  cliente:"GERDAU", desc:"Atualiza dados Portal CAR",                       status:"pendente" },
+    { id:11, nome:"GERDAU_R14_SupriPagamentos",      cliente:"GERDAU", desc:"SingleShot Template",                              status:"pendente" },
+    { id:12, nome:"GERDAU_R15_CAR_WeeklyReport",     cliente:"GERDAU", desc:"Relatório semanal R11_EnvioBoletos",               status:"pendente" },
+    { id:13, nome:"GERDAU_R16_DadosMestres",         cliente:"GERDAU", desc:"N/A",                                              status:"pendente" },
+    { id:14, nome:"META_R00_DestravarVM",             cliente:"META",   desc:"Destravar máquina virtual",                       status:"pendente" },
+    { id:15, nome:"META_R13_PeriodosAD",             cliente:"META",   desc:"SingleShot Template",                              status:"pendente" },
+    { id:16, nome:"META_R07_ADM_SolicitacaoUber",    cliente:"META",   desc:"Solicitação Uber ADM",                             status:"pendente" }
+  ],
+
+  fases: [
+    { nome:"Fase 0 — Abertura",        range:"S1",          cor:"#7b5ea7", status:"upcoming", desc:"Kick-off, alinhamento de expectativas, apresentação das 16 automações.", tags:[] },
+    { nome:"Fase 1 — Mapeamento",      range:"S2 – S3",     cor:"#00c8ff", status:"upcoming", desc:"Revisão e mapeamento das 16 automações. Vídeos de repasse + documentação.", tags:["16 robôs","vídeos de repasse","documentação"] },
+    { nome:"Fase 2A — Refatoração",    range:"S4 – S5",     cor:"#00e5a0", status:"upcoming", desc:"Mergulho técnico: refatoração de robôs legados e boas práticas.", tags:["UiPath","refatoração","robôs legados"] },
+    { nome:"Fase 2B — Bibliotecas",    range:"S6 – S7",     cor:"#00e5a0", status:"upcoming", desc:"Bibliotecas compartilhadas, reutilização de componentes e padronização.", tags:["bibliotecas","reutilização","padronização"] },
+    { nome:"Fase 2C — IA no UiPath",   range:"S8 – S9",     cor:"#00e5a0", status:"upcoming", desc:"IA generativa integrada ao UiPath. Do jeito certo.", tags:["IA generativa","UiPath","Python"] },
+    { nome:"Fase 3 — Comportamental",  range:"S4 – S10",    cor:"#ff9a3c", status:"upcoming", desc:"Soft skills: comunicação, visão de cliente, autonomia, como atacar problemas sem doc.", tags:["como atacar","comunicação","visão de cliente","dev que tem valor"] },
+    { nome:"Fase 4 — Apresentações",   range:"S11 – S12",   cor:"#ff4d6d", status:"upcoming", desc:"Cada estagiário apresenta 1 melhoria implementada autonomamente. Vira portfólio.", tags:["apresentação","portfólio","GO + GP"] }
+  ]
+};
+
+/* ================================================================
+   NAVEGAÇÃO
+   ================================================================ */
+let evoChart = null;
+function goTo(s) {
+  document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(x=>x.classList.remove('active'));
+  document.getElementById('screen-'+s).classList.add('active');
+  const map={network:0,cards:1,schedule:2};
+  document.querySelectorAll('.nav-tab')[map[s]].classList.add('active');
+  if(s==='cards') renderEvo();
+  if(s==='schedule'){renderTimeline();renderBacklog('all');}
+}
+
+/* ================================================================
+   STATUS STRIP
+   ================================================================ */
+function updateStrip() {
+  document.getElementById('ns-text').textContent = `${DATA.fase.toLowerCase()} · s${DATA.semana}`;
+  document.getElementById('s-fase').textContent = DATA.fase;
+  document.getElementById('s-sem').textContent = 'S'+DATA.semana;
+  const med = DATA.estagiarios.reduce((a,e)=>a+e.cobertura,0)/DATA.estagiarios.length;
+  document.getElementById('s-cov').textContent = Math.round(med)+'%';
+  const rev = DATA.automacoes.filter(a=>a.status!=='pendente').length;
+  document.getElementById('s-rev').textContent = `${rev} / ${DATA.automacoes.length}`;
+  document.getElementById('s-conc').textContent = DATA.conclusao+'%';
+}
+
+/* ================================================================
+   SCREEN 2 — CARDS
+   ================================================================ */
+function renderCards() {
+  const g = document.getElementById('cards-grid');
+  g.innerHTML='';
+  DATA.estagiarios.forEach(e=>{
+    const c = document.createElement('div');
+    c.className='intern-card'; c.setAttribute('data-id',e.id);
+    c.style.setProperty('--card-color',e.cor);
+    const acColor = e.acionamentos<=1?'var(--accent3)':e.acionamentos<=3?'var(--warn)':'var(--danger)';
+    const prColor = e.proatividade>=3?'var(--accent3)':e.proatividade>=1?'var(--warn)':'var(--muted)';
+    c.innerHTML=`
+      <div class="card-top">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div class="avatar-wrap">
+            <div class="avatar-bg" style="background:${e.cor}"></div>
+            <div class="avatar-ring" style="border-color:${e.cor}"></div>
+            <div class="avatar-initials" style="color:${e.cor}">${e.iniciais}</div>
+          </div>
+          <div class="card-info">
+            <div class="card-name">
+              ${e.nome}
+              ${e.emCliente?'<span class="badge-sm b-client">Em cliente</span>':''}
+            </div>
+            <div class="card-tenure ${e.perfil==='veteran'?'v':''}">${e.tenure}</div>
+          </div>
+        </div>
+        <span class="badge-sm ${e.perfil==='veteran'?'b-vet':'b-new'}">${e.perfil==='veteran'?'Veterano':'Novo 2025'}</span>
+      </div>
+      <div class="cov-wrap">
+        <div class="cov-head">
+          <span>Cobertura técnica</span>
+          <span class="cov-pct" style="color:${e.cor}">${e.cobertura}% <span style="color:var(--muted);font-size:9px">de ${DATA.automacoes.length}</span></span>
+        </div>
+        <div class="cov-bar"><div class="cov-fill" style="width:${e.cobertura}%;background:${e.cor}"></div></div>
+      </div>
+      <div class="metrics-row">
+        <div class="metric-cell">
+          <div class="m-label">Acionamentos / semana</div>
+          <div class="m-val" style="color:${acColor}">${e.acionamentos}</div>
+          <div class="m-sub">meta: reduzir a 0</div>
+        </div>
+        <div class="metric-cell">
+          <div class="m-label">Proatividade (mês)</div>
+          <div class="m-val" style="color:${prColor}">${e.proatividade}</div>
+          <div class="m-sub">ideias / melhorias</div>
+        </div>
+      </div>
+      <div class="del-row">
+        <div class="del-chip dc-done"><span class="dn">${e.entregas.concluidas}</span>concluídas</div>
+        <div class="del-chip dc-prog"><span class="dn">${e.entregas.emProgresso}</span>em progresso</div>
+        <div class="del-chip dc-hold"><span class="dn">${e.entregas.onHold}</span>on hold</div>
+      </div>`;
+    g.appendChild(c);
+  });
+}
+
+/* ================================================================
+   SCREEN 2 — GRÁFICO EVO
+   ================================================================ */
+function renderEvo() {
+  const canvas = document.getElementById('evo-chart');
+  if (!canvas) return;
+  if (evoChart) { evoChart.destroy(); evoChart=null; }
+  if (typeof Chart==='undefined') return;
+  const labels = Array.from({length:12},(_,i)=>`S${i+1}`);
+  evoChart = new Chart(canvas,{
+    type:'line',
+    data:{
+      labels,
+      datasets: DATA.estagiarios.map(e=>({
+        label:e.nome, data:e.historico,
+        borderColor:e.cor, backgroundColor:e.cor+'15',
+        borderWidth:2, pointRadius:4, pointBackgroundColor:e.cor,
+        fill:false, tension:0.4
+      }))
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{labels:{color:'#5a6a80',font:{family:'Space Grotesk',size:12},boxWidth:12}},
+        tooltip:{backgroundColor:'#111827',borderColor:'rgba(255,255,255,.1)',borderWidth:1,titleColor:'#e8edf5',bodyColor:'#5a6a80',callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y}%`}}
+      },
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#5a6a80',font:{family:'JetBrains Mono',size:11}}},
+        y:{min:0,max:100,grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#5a6a80',font:{family:'JetBrains Mono',size:11},callback:v=>v+'%'}}
+      }
+    }
+  });
+}
+
+/* ================================================================
+   SCREEN 3 — TIMELINE
+   ================================================================ */
+function renderTimeline() {
+  const c = document.getElementById('timeline');
+  c.innerHTML='';
+  DATA.fases.forEach(f=>{
+    const d = document.createElement('div'); d.className='phase-item';
+    const dotCls = f.status==='done'?'done':f.status==='active'?'active':'';
+    const tags = f.tags.length?`<div class="phase-tags">${f.tags.map(t=>`<span class="ptag">${t}</span>`).join('')}</div>`:'';
+    d.innerHTML=`
+      <div class="phase-dot ${dotCls}" style="--phase-c:${f.cor}${f.status==='active'?';border-color:'+f.cor:''}"></div>
+      <div class="phase-range">${f.range}</div>
+      <div class="phase-name" style="color:${f.cor}">${f.nome}</div>
+      <div class="phase-desc">${f.desc}</div>${tags}`;
+    c.appendChild(d);
+  });
+}
+
+/* ================================================================
+   SCREEN 3 — BACKLOG
+   ================================================================ */
+function renderBacklog(filter) {
+  const list = document.getElementById('auto-list');
+  list.innerHTML='';
+  const smap = {
+    concluida:{lbl:'Revisada',cls:'s-done',dot:'var(--accent3)'},
+    melhoria: {lbl:'Em melhoria',cls:'s-prog',dot:'var(--accent)'},
+    pendente: {lbl:'Não revisada',cls:'s-pend',dot:'var(--muted)'}
+  };
+  const items = filter==='all'?DATA.automacoes:DATA.automacoes.filter(a=>a.status===filter);
+  if(!items.length){list.innerHTML='<div style="color:var(--muted);font-size:12px;padding:12px 0">Nenhuma automação nesta categoria.</div>';return;}
+  items.forEach(a=>{
+    const sm=smap[a.status];
+    const d=document.createElement('div'); d.className='auto-item';
+    d.innerHTML=`
+      <div class="a-dot" style="background:${sm.dot}"></div>
+      <div class="a-name">${a.nome}</div>
+      <div class="a-desc">${a.desc}</div>
+      <div class="a-client">${a.cliente}</div>
+      <div class="a-badge ${sm.cls}">${sm.lbl}</div>`;
+    list.appendChild(d);
+  });
+}
+
+function filterBl(type,btn) {
+  document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  renderBacklog(type);
+}
+
+/* ================================================================
+   NETWORK CANVAS
+   ================================================================ */
+function initBg() {
+  const c=document.getElementById('bg-canvas');
+  const ctx=c.getContext('2d');
+  c.width=window.innerWidth; c.height=window.innerHeight;
+  const pts=Array.from({length:100},()=>({
+    x:Math.random()*c.width,y:Math.random()*c.height,
+    vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,
+    a:Math.random()*.35+.05
+  }));
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    pts.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0)p.x=c.width; if(p.x>c.width)p.x=0;
+      if(p.y<0)p.y=c.height; if(p.y>c.height)p.y=0;
+      ctx.beginPath(); ctx.arc(p.x,p.y,1,0,Math.PI*2);
+      ctx.fillStyle=`rgba(0,200,255,${p.a*.4})`; ctx.fill();
+    });
+    for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
+      const dx=pts[i].x-pts[j].x, dy=pts[i].y-pts[j].y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if(d<90){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(0,200,255,${.05*(1-d/90)})`;ctx.lineWidth=.4;ctx.stroke();}
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+  window.addEventListener('resize',()=>{c.width=window.innerWidth;c.height=window.innerHeight;});
+}
+
+function initNet() {
+  const canvas=document.getElementById('net-canvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height, cx=W/2, cy=H/2;
+
+  // posições dos estagiários
+  const ePos=[{x:cx-310,y:cy-90},{x:cx-310,y:cy+90},{x:cx+310,y:cy-90},{x:cx+310,y:cy+90}];
+
+  // posições das automações em elipse
+  const n=DATA.automacoes.length;
+  const aPos=DATA.automacoes.map((_,i)=>{
+    const ang=(i/n)*Math.PI*2-Math.PI/2;
+    return {x:cx+Math.cos(ang)*168, y:cy+Math.sin(ang)*128};
+  });
+
+  const ePulse=DATA.estagiarios.map(()=>Math.random()*Math.PI*2);
+  const aPulse=DATA.automacoes.map(()=>Math.random()*Math.PI*2);
+  let frame=0;
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    frame++;
+
+    // grid sutil
+    ctx.strokeStyle='rgba(255,255,255,.02)'; ctx.lineWidth=.5;
+    for(let x=0;x<W;x+=60){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(let y=0;y<H;y+=60){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+    // conexões estagiário ↔ automação
+    DATA.estagiarios.forEach((e,ei)=>{
+      aPos.forEach((ap,ai)=>{
+        const auto=DATA.automacoes[ai];
+        const ep=ePos[ei];
+        if(auto.status!=='pendente'){
+          const alp=.15+.07*Math.sin(frame*.025+aPulse[ai]);
+          ctx.strokeStyle=hexA(e.cor,alp); ctx.lineWidth=.9;
+          ctx.beginPath(); ctx.moveTo(ep.x,ep.y); ctx.lineTo(ap.x,ap.y); ctx.stroke();
+        } else {
+          ctx.strokeStyle='rgba(255,255,255,.02)'; ctx.lineWidth=.4;
+          ctx.beginPath(); ctx.moveTo(ePos[ei].x,ePos[ei].y); ctx.lineTo(ap.x,ap.y); ctx.stroke();
+        }
+      });
+    });
+
+    // mesh entre estagiários
+    for(let i=0;i<4;i++) for(let j=i+1;j<4;j++){
+      ctx.strokeStyle='rgba(255,255,255,.05)'; ctx.lineWidth=.6; ctx.setLineDash([3,6]);
+      ctx.beginPath(); ctx.moveTo(ePos[i].x,ePos[i].y); ctx.lineTo(ePos[j].x,ePos[j].y); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // nós automações
+    DATA.automacoes.forEach((a,i)=>{
+      aPulse[i]+=.013;
+      const p=aPos[i], pulse=Math.sin(aPulse[i]);
+      if(a.status==='concluida'){
+        ctx.beginPath(); ctx.arc(p.x,p.y,5+pulse*1.5,0,Math.PI*2);
+        ctx.fillStyle='rgba(0,229,160,.9)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x,p.y,10+pulse*3,0,Math.PI*2);
+        ctx.strokeStyle=`rgba(0,229,160,${.12+.08*pulse})`; ctx.lineWidth=1; ctx.stroke();
+      } else if(a.status==='melhoria'){
+        ctx.beginPath(); ctx.arc(p.x,p.y,4+pulse,0,Math.PI*2);
+        ctx.fillStyle='rgba(0,200,255,.75)'; ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.arc(p.x,p.y,3,0,Math.PI*2);
+        ctx.fillStyle='rgba(90,106,128,.45)'; ctx.fill();
+      }
+    });
+
+    // nós estagiários
+    DATA.estagiarios.forEach((e,i)=>{
+      ePulse[i]+=.018;
+      const p=ePos[i], pulse=Math.sin(ePulse[i]), r=20+pulse*2;
+
+      // halo
+      ctx.beginPath(); ctx.arc(p.x,p.y,r+16,0,Math.PI*2);
+      ctx.strokeStyle=hexA(e.cor,.07+.03*pulse); ctx.lineWidth=12; ctx.stroke();
+
+      // arco cobertura
+      const covAng=(e.cobertura/100)*Math.PI*2;
+      ctx.beginPath(); ctx.arc(p.x,p.y,r+5,-Math.PI/2,-Math.PI/2+covAng);
+      ctx.strokeStyle=e.cor; ctx.lineWidth=2.5; ctx.stroke();
+
+      // anel base
+      ctx.beginPath(); ctx.arc(p.x,p.y,r+5,0,Math.PI*2);
+      ctx.strokeStyle=hexA(e.cor,.2); ctx.lineWidth=1; ctx.stroke();
+
+      // fill
+      const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
+      g.addColorStop(0,hexA(e.cor,.35)); g.addColorStop(1,hexA(e.cor,.06));
+      ctx.beginPath(); ctx.arc(p.x,p.y,r,0,Math.PI*2);
+      ctx.fillStyle=g; ctx.fill();
+      ctx.strokeStyle=e.cor; ctx.lineWidth=1.5; ctx.stroke();
+
+      // iniciais
+      ctx.font='bold 12px Space Grotesk,sans-serif';
+      ctx.fillStyle=e.cor; ctx.textAlign='center';
+      ctx.fillText(e.iniciais,p.x,p.y+5);
+
+      // nome
+      ctx.font='11px Space Grotesk,sans-serif';
+      ctx.fillStyle='rgba(232,237,245,.85)';
+      const ly=i<2?p.y-r-24:p.y+r+18;
+      ctx.fillText(e.nome,p.x,ly);
+
+      // cobertura %
+      ctx.font='10px JetBrains Mono,monospace';
+      ctx.fillStyle=hexA(e.cor,.85);
+      ctx.fillText(e.cobertura+'%',p.x,ly+(i<2?-12:12));
+
+      // badge em cliente
+      if(e.emCliente){
+        ctx.font='9px JetBrains Mono,monospace';
+        ctx.fillStyle='rgba(0,200,255,.7)';
+        ctx.fillText('EM CLIENTE',p.x,ly+(i<2?-24:24));
+      }
+    });
+
+    requestAnimationFrame(draw);
+  }
+
+  canvas.addEventListener('click',ev=>{
+    const r=canvas.getBoundingClientRect();
+    const sx=canvas.width/r.width, sy=canvas.height/r.height;
+    const mx=(ev.clientX-r.left)*sx, my=(ev.clientY-r.top)*sy;
+    ePos.forEach((p,i)=>{
+      const d=Math.hypot(mx-p.x,my-p.y);
+      if(d<38){goTo('cards');setTimeout(()=>{const c=document.querySelector(`[data-id="${DATA.estagiarios[i].id}"]`);if(c)c.scrollIntoView({behavior:'smooth',block:'center'});},120);}
+    });
+  });
+  canvas.addEventListener('mousemove',ev=>{
+    const r=canvas.getBoundingClientRect();
+    const sx=canvas.width/r.width, sy=canvas.height/r.height;
+    const mx=(ev.clientX-r.left)*sx, my=(ev.clientY-r.top)*sy;
+    canvas.style.cursor=ePos.some(p=>Math.hypot(mx-p.x,my-p.y)<38)?'pointer':'default';
+  });
+
+  draw();
+}
+
+function hexA(hex,a){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+/* ================================================================
+   ADMIN PANEL
+   ================================================================ */
+const ADMIN_PW = 'atom2025'; // ← altere a senha aqui
+
+function openAdmin(){
+  document.getElementById('modal-overlay').classList.add('open');
+  document.getElementById('login-box').style.display='block';
+  document.getElementById('editor-box').style.display='none';
+  document.getElementById('login-err').style.display='none';
+  document.getElementById('admin-pw').value='';
+  setTimeout(()=>document.getElementById('admin-pw').focus(),100);
+}
+
+function closeAdmin(){
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function checkPw(){
+  const pw=document.getElementById('admin-pw').value;
+  if(pw===ADMIN_PW){ openEditor(); }
+  else { document.getElementById('login-err').style.display='block'; }
+}
+
+function openEditor(){
+  document.getElementById('login-box').style.display='none';
+  document.getElementById('editor-box').style.display='block';
+
+  // preencher campos programa
+  document.getElementById('f-sem').value=DATA.semana;
+  document.getElementById('f-fase').value=DATA.fase;
+  document.getElementById('f-conc').value=DATA.conclusao;
+
+  // estagiários
+  const fe=document.getElementById('form-estagiarios');
+  fe.innerHTML=`<div class="modal-section-title">Estagiários</div>`;
+  DATA.estagiarios.forEach(e=>{
+    const hisStr=e.historico.join(',');
+    fe.innerHTML+=`
+      <div style="margin-bottom:14px;padding:14px;background:var(--bg);border-radius:8px;border:1px solid var(--border)">
+        <div style="font-size:11px;font-family:var(--mono);color:${e.cor};margin-bottom:10px;font-weight:600">${e.nome}</div>
+        <div class="form-grid">
+          <div class="form-field"><label>Cobertura técnica (%)</label><input type="number" min="0" max="100" id="e-cov-${e.id}" value="${e.cobertura}"></div>
+          <div class="form-field"><label>Acionamentos/semana</label><input type="number" min="0" id="e-ac-${e.id}" value="${e.acionamentos}"></div>
+          <div class="form-field"><label>Proatividade (mês)</label><input type="number" min="0" id="e-pr-${e.id}" value="${e.proatividade}"></div>
+          <div class="form-field"><label>Entregas concluídas</label><input type="number" min="0" id="e-dc-${e.id}" value="${e.entregas.concluidas}"></div>
+          <div class="form-field"><label>Em progresso</label><input type="number" min="0" id="e-dp-${e.id}" value="${e.entregas.emProgresso}"></div>
+          <div class="form-field"><label>On hold</label><input type="number" min="0" id="e-dh-${e.id}" value="${e.entregas.onHold}"></div>
+        </div>
+        <div class="form-field" style="margin-top:10px">
+          <label>Histórico semanal — cobertura (%) S1,S2,...,S12 separados por vírgula</label>
+          <input type="text" id="e-his-${e.id}" value="${hisStr}" placeholder="0,5,12,20,...">
+        </div>
+      </div>`;
+  });
+
+  // automações
+  const fa=document.getElementById('form-autos');
+  fa.innerHTML='';
+  DATA.automacoes.forEach(a=>{
+    const d=document.createElement('div'); d.className='auto-edit-item';
+    d.innerHTML=`
+      <div class="auto-edit-name">${a.nome}</div>
+      <select class="auto-edit-sel" id="a-st-${a.id}">
+        <option value="pendente" ${a.status==='pendente'?'selected':''}>Não revisada</option>
+        <option value="melhoria" ${a.status==='melhoria'?'selected':''}>Em melhoria</option>
+        <option value="concluida" ${a.status==='concluida'?'selected':''}>Revisada</option>
+      </select>`;
+    fa.appendChild(d);
+  });
+}
+
+function saveAdmin(){
+  DATA.semana=parseInt(document.getElementById('f-sem').value)||0;
+  DATA.fase=document.getElementById('f-fase').value||DATA.fase;
+  DATA.conclusao=parseInt(document.getElementById('f-conc').value)||0;
+
+  DATA.estagiarios.forEach(e=>{
+    e.cobertura=parseInt(document.getElementById(`e-cov-${e.id}`).value)||0;
+    e.acionamentos=parseInt(document.getElementById(`e-ac-${e.id}`).value)||0;
+    e.proatividade=parseInt(document.getElementById(`e-pr-${e.id}`).value)||0;
+    e.entregas.concluidas=parseInt(document.getElementById(`e-dc-${e.id}`).value)||0;
+    e.entregas.emProgresso=parseInt(document.getElementById(`e-dp-${e.id}`).value)||0;
+    e.entregas.onHold=parseInt(document.getElementById(`e-dh-${e.id}`).value)||0;
+    const hisRaw=document.getElementById(`e-his-${e.id}`).value;
+    e.historico=hisRaw.split(',').map(v=>parseInt(v.trim())||0).slice(0,12);
+    while(e.historico.length<12)e.historico.push(0);
+  });
+
+  DATA.automacoes.forEach(a=>{
+    const sel=document.getElementById(`a-st-${a.id}`);
+    if(sel) a.status=sel.value;
+  });
+
+  // re-render tudo
+  updateStrip();
+  renderCards();
+  if(evoChart){evoChart.destroy();evoChart=null;}
+  renderTimeline();
+  renderBacklog('all');
+  closeAdmin();
+}
+
+// fechar modal ao clicar fora
+document.getElementById('modal-overlay').addEventListener('click',function(e){
+  if(e.target===this)closeAdmin();
+});
+
+/* ================================================================
+   INIT
+   ================================================================ */
+document.addEventListener('DOMContentLoaded',()=>{
+  updateStrip();
+  renderCards();
+  renderTimeline();
+  renderBacklog('all');
+  initBg();
+  initNet();
+});
+</script>
+</body>
+</html>
